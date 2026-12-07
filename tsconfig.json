@@ -7,8 +7,10 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": [ "./*" ]
-    }
+      "@/*": [ "./src/*" ]
+    },
+    "moduleResolution": "bundler",
+    "resolvePackageJsonImports": true
   }
   
 }
