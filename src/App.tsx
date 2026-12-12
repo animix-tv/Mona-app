@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Plus, WalletCards } from 'lucide-react'
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import './App.css'
 import { Avatar, AvatarFallback } from './components/ui/avatar'
@@ -43,6 +43,10 @@ import {
 function App() {
   const [currency, setCurrency] = useState(localStorage.getItem('currency') || 'USD')
   const [budget, setBudget] = useState(localStorage.getItem('budget') || '0.00')
+  const expenseRef = useRef<HTMLInputElement>(null)
+  const earnRef = useRef<HTMLInputElement>(null)
+  const saveRef = useRef<HTMLButtonElement>(null)
+  const closeDialogRef = useRef<HTMLButtonElement>(null)
 
   const c = () => items.filter((_) => {
     if (_.value === currency) return true
@@ -51,6 +55,8 @@ function App() {
   const changeInput = (e) => {
     e.target.value = e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*?)\..*/g, '')
   }
+
+
 
   const chartData = [
     { month: "January", desktop: 186, mobile: 80 },
@@ -164,21 +170,64 @@ function App() {
                   <DialogDescription>
                     Make changes to your earnings/expenses here. Click save when you&apos;re
                     done.
+                    <br></br>
+                    Note: You can only save one field, you can't input in both
                   </DialogDescription>
                 </DialogHeader>
                 <FieldGroup>
                   <Field>
                     <Label htmlFor="expense-1">Expense</Label>
-                    <Input onChange={changeInput} inputMode="numeric"   id="expense-1" name="expense" defaultValue="0.00" />
+                    <Input
+                      ref={expenseRef}
+                      onChange={(e) => {
+                        if ((Number(e.target.value))) {
+                          earnRef.current.disabled = true
+                        }
+                        else earnRef.current.disabled = false
+                        changeInput(e)
+                        if (Number(e.target.value) > Number(budget)) {
+                          saveRef.current.disabled = true
+                        }
+                        else saveRef.current.disabled = false
+                      }}
+                      inputMode="numeric"
+                      id="expense-1"
+                      name="expense"
+                      defaultValue="0.00" />
                   </Field>
                   <Field>
                     <Label htmlFor="earning-1">Earning</Label>
-                    <Input onChange={changeInput} inputMode="numeric" id="earning-1" name="earning" defaultValue="0.00" />
+                    <Input ref={earnRef} onChange={(e) => {
+                      if ((Number(e.target.value))) {
+                        expenseRef.current.disabled = true
+                      }
+                      else expenseRef.current.disabled = false
+                      changeInput(e)
+                    }} inputMode="numeric" id="earning-1" name="earning" defaultValue="0.00" />
                   </Field>
                 </FieldGroup>
                 <DialogFooter>
-                  <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                  <Button type="submit">Save changes</Button>
+                  <DialogClose render={<Button ref={closeDialogRef} variant="outline">Cancel</Button>} />
+                  <Button
+                    ref={saveRef}
+                    onClick={() => {
+                      if (Number(earnRef.current.value)) {
+                        const earned = Number(earnRef.current.value)
+                        const sum = earned + Number(budget)
+                        setBudget(String(sum))
+                        localStorage.setItem('budget', String(sum))
+                        earnRef.current.value = '0.00'
+                        closeDialogRef.current.click()
+                      }
+                      else if (Number(expenseRef.current.value)) {
+                        const spent = Number(expenseRef.current.value)
+                        const newBudget = Number(budget) - spent
+                        setBudget(String(newBudget))
+                        localStorage.setItem('budget', String(newBudget))
+                        expenseRef.current.value = '0.00'
+                        closeDialogRef.current.click()
+                      }
+                    }} type="submit">Save changes</Button>
                 </DialogFooter>
               </DialogContent>
             </form>
