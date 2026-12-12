@@ -1,9 +1,7 @@
 import items from '@/assets/currency'
 import { Button } from "@/components/ui/button"
 import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
+  type ChartConfig, ChartContainer /* ... */, ChartTooltip,
   ChartTooltipContent
 } from "@/components/ui/chart"
 import {
@@ -16,11 +14,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, WalletCards } from 'lucide-react'
+import { BarChart3, Plus, WalletCards } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import './App.css'
@@ -47,6 +46,7 @@ function App() {
   const earnRef = useRef<HTMLInputElement>(null)
   const saveRef = useRef<HTMLButtonElement>(null)
   const closeDialogRef = useRef<HTMLButtonElement>(null)
+  const [today, setT] = useState((localStorage.getItem('today') && JSON.parse(localStorage.getItem('today')) || {}))
 
   const c = () => items.filter((_) => {
     if (_.value === currency) return true
@@ -55,25 +55,41 @@ function App() {
   const changeInput = (e) => {
     e.target.value = e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*?)\..*/g, '')
   }
+  useEffect(()=>{
+    if (!localStorage.getItem('td')) {
+      localStorage.setItem('td', String(12))
+    }
+    else if (Number(localStorage.getItem('td')) !== new Date().getDate()) {
+      localStorage.setItem('today', '{}')
+    }
+  })
 
 
-
-  const chartData = [
-    { month: "January", desktop: 186, mobile: 80 },
-    { month: "February", desktop: 305, mobile: 200 },
-    { month: "March", desktop: 237, mobile: 120 },
-    { month: "April", desktop: 73, mobile: 190 },
-    { month: "May", desktop: 209, mobile: 130 },
-    { month: "June", desktop: 214, mobile: 140 },
-  ]
+  /*
+  
+    const chartData = [
+      { month: "January", expenses: 186, earnings: 80 },
+      { month: "February", expenses: 305, earnings: 200 },
+      { month: "March", expenses: 237, earnings: 120 },
+      { month: "April", expenses: 73, earnings: 190 },
+      { month: "May", expenses: 209, earnings: 130 },
+      { month: "June", expenses: 214, earnings: 140 },
+    ]*/
+  const chartData = Object.keys(today).map((_) => {
+    return {
+      time: _,
+      expenses: today[_].expenses || 0,
+      earnings: today[_].earnings || 0
+    }
+  })
 
   const chartConfig = {
-    desktop: {
-      label: "Desktop",
+    expenses: {
+      label: "Expenses",
       color: "#2563eb",
     },
-    mobile: {
-      label: "Mobile",
+    earnings: {
+      label: "Earnings",
       color: "#60a5fa",
     },
   } satisfies ChartConfig
@@ -189,6 +205,8 @@ function App() {
                           saveRef.current.disabled = true
                         }
                         else saveRef.current.disabled = false
+
+
                       }}
                       inputMode="numeric"
                       id="expense-1"
@@ -211,6 +229,9 @@ function App() {
                   <Button
                     ref={saveRef}
                     onClick={() => {
+                      const date = new Date();
+                      date.setMinutes(0, 0, 0);
+                      const time = `${date.getHours()}:00`; // "3:00"
                       if (Number(earnRef.current.value)) {
                         const earned = Number(earnRef.current.value)
                         const sum = earned + Number(budget)
@@ -218,6 +239,12 @@ function App() {
                         localStorage.setItem('budget', String(sum))
                         earnRef.current.value = '0.00'
                         closeDialogRef.current.click()
+                        const oldEarnings = today[time]?.earnings || 0
+                        const newToday = { ...today }
+                        if (!newToday[time]) newToday[time] = { earnings: 0 }
+                        newToday[time].earnings = oldEarnings + earned
+                        setT(newToday)
+                        localStorage.setItem('today', JSON.stringify(newToday))
                       }
                       else if (Number(expenseRef.current.value)) {
                         const spent = Number(expenseRef.current.value)
@@ -226,6 +253,13 @@ function App() {
                         localStorage.setItem('budget', String(newBudget))
                         expenseRef.current.value = '0.00'
                         closeDialogRef.current.click()
+
+                        const oldExpenses = today[time]?.expenses || 0
+                        const newToday = { ...today }
+                        if (!newToday[time]) newToday[time] = { expenses: 0 }
+                        newToday[time].expenses = oldExpenses + spent
+                        setT(newToday)
+                        localStorage.setItem('today', JSON.stringify(newToday))
                       }
                     }} type="submit">Save changes</Button>
                 </DialogFooter>
@@ -233,29 +267,40 @@ function App() {
             </form>
           </Dialog>
         </div>
-        <Tabs defaultValue="today" className="mt-[25px] items-end flex w-[100%]">
+        {/* <Tabs defaultValue="today" className="mt-[25px] items-end flex w-[100%]">
           <TabsList>
             <TabsTrigger value="today">Today</TabsTrigger>
             <TabsTrigger value="week">Week</TabsTrigger>
             <TabsTrigger value="month">Month</TabsTrigger>
           </TabsList>
-        </Tabs>
-
-        <ChartContainer config={chartConfig} className="min-h-[200px] mt-[30px] w-full">
+        </Tabs> */}
+        {chartData.length !== 0 ? <ChartContainer config={chartConfig} className="min-h-[200px] mt-[30px] w-full">
           <BarChart accessibilityLayer data={chartData}>
             <CartesianGrid vertical={false} />
             <XAxis
-              dataKey="month"
+              dataKey="time"
               tickLine={false}
               tickMargin={10}
               axisLine={false}
-              tickFormatter={(value) => value.slice(0, 3)}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
-            <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
+            <Bar dataKey="expenses" fill="var(--color-expenses)" radius={4} />
+            <Bar dataKey="earnings" fill="var(--color-earnings)" radius={4} />
           </BarChart>
-        </ChartContainer>
+        </ChartContainer> :
+          <Empty className=" min-h-[200px] mt-[30px] w-full">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BarChart3 />
+              </EmptyMedia>
+              <EmptyTitle>No data</EmptyTitle>
+              <EmptyDescription>
+                There is no data to display for this chart yet.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        }
+
       </main>
 
     </>
