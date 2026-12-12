@@ -1,7 +1,5 @@
 .app-shell {
   min-height: 100vh;
-  padding: 1px 30px 30px;
-  /* background: #f3f5f4; */
 }
 
 .site-header {
@@ -150,13 +148,9 @@
 }
 
 @media (max-width: 760px) {
-  .app-shell {
-    padding: 1px 16px 16px;
-  }
-
   .site-header {
     height: 84px;
-    margin-top: 15px;
+    margin-top: 16px;
     padding: 0 18px;
     gap: 12px;
   }
@@ -199,4 +193,5 @@
   .nav-link {
     padding: 0 8px;
   }
+
 }
