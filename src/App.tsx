@@ -56,10 +56,11 @@ function App() {
   }
   useEffect(()=>{
     if (!localStorage.getItem('td')) {
-      localStorage.setItem('td', String(12))
+      localStorage.setItem('td', String(new Date().getDate() ))
     }
     else if (Number(localStorage.getItem('td')) !== new Date().getDate()) {
       localStorage.setItem('today', '{}')
+      localStorage.setItem('td', String(new Date().getDate()))
     }
   })
 
